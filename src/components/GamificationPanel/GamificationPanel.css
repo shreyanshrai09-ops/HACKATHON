@@ -1,0 +1,311 @@
+/* ============================================================
+   GAMIFICATION PANEL — Achievements & Personal Impact
+   ============================================================ */
+
+.gamification-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ── User Level Header ── */
+.user-level-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(255, 159, 28, 0.04);
+  border: 1px solid rgba(255, 159, 28, 0.15);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+.user-avatar {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.user-avatar-icon {
+  font-size: 2rem;
+  display: block;
+  filter: drop-shadow(0 0 8px rgba(255,159,28,0.3));
+}
+
+.user-level-badge {
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent-primary);
+  color: #111;
+  font-size: 0.45rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 5px;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+}
+
+.user-level-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.user-level-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.user-xp-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent-primary);
+}
+
+.user-xp-next {
+  font-size: 0.58rem;
+  color: var(--text-muted);
+}
+
+.user-xp-bar {
+  height: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.user-xp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+  border-radius: var(--radius-full);
+  transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 0 8px rgba(255,159,28,0.4);
+}
+
+.user-streak {
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* ── View Toggle ── */
+.gami-view-toggle {
+  display: flex;
+  gap: 6px;
+}
+
+.gami-view-btn {
+  flex: 1;
+  padding: 6px 10px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.gami-view-btn.active {
+  background: var(--accent-primary-dim);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+/* ── Achievements Grid ── */
+.achievements-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.achievement-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: rgba(20, 20, 20, 0.4);
+  cursor: pointer;
+  transition: all 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.achievement-card.unlocked {
+  border-color: color-mix(in srgb, var(--ach-color) 25%, transparent);
+  background: color-mix(in srgb, var(--ach-color) 4%, rgba(20, 20, 20, 0.4));
+}
+
+.achievement-card.locked {
+  opacity: 0.65;
+  filter: saturate(0.4);
+}
+
+.achievement-card:hover {
+  border-color: var(--ach-color);
+  transform: translateX(3px);
+}
+
+.ach-icon-wrapper {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+}
+
+.achievement-card.unlocked .ach-icon-wrapper {
+  background: color-mix(in srgb, var(--ach-color) 12%, transparent);
+  border-color: var(--ach-color);
+}
+
+.ach-icon {
+  font-size: 1.1rem;
+}
+
+.ach-check {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ach-color);
+  color: #111;
+  font-size: 0.5rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ach-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ach-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ach-desc {
+  font-size: 0.58rem;
+  color: var(--text-muted);
+  margin: 2px 0 5px;
+  line-height: 1.3;
+}
+
+.ach-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ach-progress-bar {
+  flex: 1;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.ach-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ach-progress-text {
+  font-size: 0.55rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.ach-badge-label {
+  font-size: 0.5rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: var(--radius-full);
+  border: 1px solid;
+  flex-shrink: 0;
+}
+
+.badge-gold    { color: #fbbf24; border-color: rgba(251,191,36,0.3);  background: rgba(251,191,36,0.08); }
+.badge-green   { color: #22c55e; border-color: rgba(34,197,94,0.3);   background: rgba(34,197,94,0.08); }
+.badge-silver  { color: #94a3b8; border-color: rgba(148,163,184,0.3); background: rgba(148,163,184,0.08); }
+.badge-blue    { color: #60a5fa; border-color: rgba(96,165,250,0.3);  background: rgba(96,165,250,0.08); }
+.badge-purple  { color: #a78bfa; border-color: rgba(167,139,250,0.3); background: rgba(167,139,250,0.08); }
+
+/* ── Personal Impact Grid ── */
+.personal-impact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.impact-stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: rgba(20, 20, 20, 0.4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 8px;
+  text-align: center;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+
+.impact-stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--stat-color);
+  opacity: 0.6;
+}
+
+.impact-stat-card:hover {
+  border-color: var(--stat-color);
+  transform: translateY(-3px);
+}
+
+.impact-stat-icon {
+  font-size: 1.2rem;
+}
+
+.impact-stat-value {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.impact-stat-label {
+  font-size: 0.58rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}

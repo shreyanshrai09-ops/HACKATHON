@@ -1,0 +1,2297 @@
+/* ══════════════════════════════════════════════════════════
+   TRAFFICSENSE — 3D Isometric Intersection Simulator
+   Warm Copper · Amber · Charcoal palette
+   ══════════════════════════════════════════════════════════ */
+
+/* ── Panel wrapper ──────────────────────────────────────── */
+.intersection-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-md);
+  overflow: hidden;
+}
+
+.intersection-panel.emergency-active {
+  animation: emergency-border 0.5s ease-in-out infinite;
+}
+
+.view-tag {
+  margin-left: auto;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent-secondary);
+  opacity: 0.8;
+}
+
+/* ══════════════════════════════════════════════════════════
+   3D SCENE VIEWPORT
+   ══════════════════════════════════════════════════════════ */
+
+.scene-viewport {
+  position: relative;
+  width: 100%;
+  height: 340px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 20%, rgba(196, 106, 61, 0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 30% 70%, rgba(42, 157, 143, 0.04) 0%, transparent 50%),
+    radial-gradient(ellipse 100% 100% at 50% 30%, #14201a 0%, #09100b 60%, #040606 100%);
+  border: 1px solid var(--border-bright);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+/* Atmospheric scan-line overlay */
+.scene-viewport::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.08) 2px,
+    rgba(0, 0, 0, 0.08) 3px
+  );
+  pointer-events: none;
+  z-index: 20;
+  border-radius: inherit;
+}
+
+/* Volumetric light shaft from above */
+.scene-viewport::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 280px;
+  height: 200px;
+  background: conic-gradient(
+    from 170deg at 50% 0%,
+    transparent 30deg,
+    rgba(196, 106, 61, 0.06) 60deg,
+    rgba(255, 159, 28, 0.04) 90deg,
+    transparent 120deg
+  );
+  filter: blur(12px);
+  pointer-events: none;
+  z-index: 1;
+  animation: light-shaft-sway 8s ease-in-out infinite;
+}
+
+/* ── Scene root (perspective camera) ──────────────────── */
+.scene-3d {
+  width: 100%;
+  height: 100%;
+  perspective: 700px;
+  perspective-origin: 50% 25%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── World (rotated isometric plane) ─────────────────── */
+.world {
+  position: relative;
+  width: 360px;
+  height: 360px;
+  transform-style: preserve-3d;
+  /* Transform is handled dynamically via React state hooks */
+}
+
+
+
+/* ══════════════════════════════════════════════════════════
+   GROUND & ROADS
+   ══════════════════════════════════════════════════════════ */
+
+.ground-plane {
+  position: absolute;
+  inset: -80px;
+  background:
+    /* Radial depth glow at center */
+    radial-gradient(ellipse 70% 50% at 50% 50%, rgba(42, 157, 143, 0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 90% 70% at 50% 50%, rgba(196, 106, 61, 0.05) 0%, transparent 70%),
+    radial-gradient(ellipse at center, #18281d 0%, #0d1510 60%, #070908 100%);
+  border-radius: 8px;
+  transform: translateZ(-1px);
+}
+
+/* Fine perspective grid on top of ground */
+.ground-plane::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 29px,
+      rgba(42, 157, 143, 0.07) 29px,
+      rgba(42, 157, 143, 0.07) 30px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 29px,
+      rgba(42, 157, 143, 0.07) 29px,
+      rgba(42, 157, 143, 0.07) 30px
+    );
+  border-radius: 8px;
+}
+
+/* Diagonal accent lines */
+.ground-plane::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      45deg,
+      transparent,
+      transparent 59px,
+      rgba(196, 106, 61, 0.025) 59px,
+      rgba(196, 106, 61, 0.025) 60px
+    );
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.road-ns {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 90px;
+  transform: translateX(-50%);
+  background: var(--bg-road, #111111);
+  border-left: 2px solid var(--border, #232323);
+  border-right: 2px solid var(--border, #232323);
+}
+
+.road-ew {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 90px;
+  transform: translateY(-50%);
+  background: var(--bg-road, #111111);
+  border-top: 2px solid var(--border, #232323);
+  border-bottom: 2px solid var(--border, #232323);
+}
+
+/* Lane center dividers */
+.divider {
+  position: absolute;
+  background: repeating-linear-gradient(transparent 0px, transparent 12px,
+      rgba(255, 255, 255, 0.12) 12px, rgba(255, 255, 255, 0.12) 20px);
+  z-index: 1;
+}
+
+.divider-ns {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+}
+
+.divider-ew {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  transform: translateY(-50%);
+}
+
+/* Center intersection box */
+.center-box {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 90px;
+  height: 90px;
+  transform: translate(-50%, -50%);
+  background: #141815;
+  border: 1px solid rgba(82, 115, 77, 0.20);
+  z-index: 2;
+}
+
+/* Glowing center pulse */
+.center-box::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 2px;
+  background: transparent;
+  border: 1px solid rgba(196, 106, 61, 0.15);
+  animation: center-box-pulse 3s ease-in-out infinite;
+}
+
+.center-box::after {
+  content: '';
+  position: absolute;
+  inset: 50% 50%;
+  width: 30px;
+  height: 30px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(196, 106, 61, 0.12) 0%, transparent 70%);
+  animation: center-box-pulse 2s ease-in-out infinite alternate;
+}
+
+/* ── Zebra crossings ───────────────────────────────────── */
+.zebra {
+  position: absolute;
+  z-index: 3;
+  background: repeating-linear-gradient(90deg,
+      rgba(255, 255, 255, 0.1) 0px, rgba(255, 255, 255, 0.1) 6px,
+      transparent 6px, transparent 12px);
+}
+
+.zebra-n {
+  left: 50%;
+  top: calc(50% - 90px);
+  width: 90px;
+  height: 18px;
+  transform: translateX(-50%);
+}
+
+.zebra-s {
+  left: 50%;
+  top: calc(50% + 72px);
+  width: 90px;
+  height: 18px;
+  transform: translateX(-50%);
+}
+
+.zebra-e {
+  top: 50%;
+  left: calc(50% + 72px);
+  width: 18px;
+  height: 90px;
+  transform: translateY(-50%);
+  background: repeating-linear-gradient(180deg,
+      rgba(255, 255, 255, 0.1) 0px, rgba(255, 255, 255, 0.1) 6px,
+      transparent 6px, transparent 12px);
+}
+
+.zebra-w {
+  top: 50%;
+  left: calc(50% - 90px);
+  width: 18px;
+  height: 90px;
+  transform: translateY(-50%);
+  background: repeating-linear-gradient(180deg,
+      rgba(255, 255, 255, 0.1) 0px, rgba(255, 255, 255, 0.1) 6px,
+      transparent 6px, transparent 12px);
+}
+
+/* ══════════════════════════════════════════════════════════
+   3D BUILDINGS — warm charcoal tones
+   ══════════════════════════════════════════════════════════ */
+
+.building {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  transform-style: preserve-3d;
+  z-index: 2;
+}
+
+.building-nw {
+  top: 8px;
+  left: 8px;
+}
+
+.building-ne {
+  top: 8px;
+  right: 8px;
+}
+
+.building-sw {
+  bottom: 8px;
+  left: 8px;
+}
+
+.building-se {
+  bottom: 8px;
+  right: 8px;
+}
+
+.b-face {
+  position: absolute;
+  background: var(--bcolor, #1C1C1C);
+}
+
+.b-top {
+  width: 100%;
+  height: 100%;
+  background: #1c261e;
+  transform: translateZ(var(--bh, 80px));
+  border: 1px solid rgba(82, 115, 77, 0.3);
+  transform-style: preserve-3d;
+}
+
+.b-front {
+  width: 100%;
+  height: var(--bh, 80px);
+  bottom: 0;
+  transform-origin: bottom;
+  transform: rotateX(-90deg);
+  background: linear-gradient(180deg, var(--bcolor, #1C1C1C) 0%, #0c120d 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.b-side {
+  width: var(--bh, 80px);
+  height: 100%;
+  right: 0;
+  transform-origin: right;
+  transform: rotateY(90deg);
+  background: linear-gradient(90deg, #090c09 0%, var(--bcolor, #1C1C1C) 100%);
+}
+
+/* Facade Window light rows on front and side walls */
+.b-facade-windows {
+  position: absolute;
+  inset: 8px;
+  background-image:
+    repeating-linear-gradient(180deg,
+      transparent 0px, transparent 8px,
+      rgba(255, 209, 102, 0.22) 8px, rgba(255, 209, 102, 0.22) 11px),
+    repeating-linear-gradient(90deg,
+      transparent 0px, transparent 6px,
+      rgba(255, 209, 102, 0.22) 6px, rgba(255, 209, 102, 0.22) 9px);
+  background-size: 100% 100%;
+  animation: window-flicker 5s ease-in-out infinite;
+}
+
+.building-ne .b-facade-windows,
+.building-nw .b-facade-windows {
+  /* Some buildings have cyan/light green lights! */
+  background-image:
+    repeating-linear-gradient(180deg,
+      transparent 0px, transparent 8px,
+      rgba(145, 199, 136, 0.25) 8px, rgba(145, 199, 136, 0.25) 11px),
+    repeating-linear-gradient(90deg,
+      transparent 0px, transparent 6px,
+      rgba(145, 199, 136, 0.25) 6px, rgba(145, 199, 136, 0.25) 9px);
+}
+
+@keyframes window-flicker {
+
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Helipad asset */
+.roof-helipad {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) translateZ(0.2px);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.helipad-text {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* HVAC Asset */
+.roof-hvac {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  transform-style: preserve-3d;
+  transform: translate3d(6px, 6px, 0.5px);
+}
+
+.hvac-face {
+  position: absolute;
+  background: #252e27;
+  border: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+
+.hvac-face.h-top {
+  width: 100%;
+  height: 100%;
+  background: #343f36;
+  transform: translateZ(6px);
+  background-image: radial-gradient(circle, #151c16 35%, transparent 45%);
+}
+
+.hvac-face.h-front {
+  width: 100%;
+  height: 6px;
+  bottom: 0;
+  transform-origin: bottom;
+  transform: rotateX(-90deg);
+}
+
+.hvac-face.h-side {
+  width: 6px;
+  height: 100%;
+  right: 0;
+  transform-origin: right;
+  transform: rotateY(90deg);
+}
+
+/* Antenna Asset */
+.roof-antenna {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  transform-style: preserve-3d;
+}
+
+.antenna-pole {
+  position: absolute;
+  width: 1.5px;
+  height: 25px;
+  background: linear-gradient(180deg, #ccc 0%, #444 100%);
+  transform-origin: bottom;
+  transform: rotateX(-90deg);
+}
+
+.antenna-beacon {
+  position: absolute;
+  top: -26px;
+  /* stands at tip of 25px pole */
+  left: -2px;
+  width: 5px;
+  height: 5px;
+  background: var(--signal-red);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--signal-red-glow), 0 0 14px var(--signal-red);
+  animation: beacon-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes beacon-pulse {
+  0% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   3D TRAFFIC LIGHTS
+   ══════════════════════════════════════════════════════════ */
+
+.tl3d {
+  position: absolute;
+  transform-style: preserve-3d;
+  z-index: 10;
+  width: 4px;
+  height: 4px;
+}
+
+.tl-n {
+  top: calc(50% - 110px);
+  left: calc(50% + 56px);
+}
+
+.tl-s {
+  bottom: calc(50% - 110px);
+  right: calc(50% + 56px);
+}
+
+.tl-e {
+  top: calc(50% - 56px);
+  right: calc(50% - 110px);
+}
+
+.tl-w {
+  bottom: calc(50% - 56px);
+  left: calc(50% - 110px);
+}
+
+.tl3d-pole {
+  width: 2px;
+  height: 28px;
+  background: linear-gradient(180deg, #4A5D4E 0%, #1a221b 100%);
+  position: absolute;
+  transform-origin: bottom;
+  transform: rotateX(-90deg);
+  bottom: 0;
+  left: 1px;
+}
+
+.tl3d-arm {
+  position: absolute;
+  background: #4A5D4E;
+  transform-style: preserve-3d;
+  height: 2px;
+}
+
+.tl-n .tl3d-arm {
+  width: 22px;
+  transform: translate3d(-22px, 0, 28px);
+}
+
+.tl-s .tl3d-arm {
+  width: 22px;
+  transform: translate3d(0, 0, 28px);
+}
+
+.tl-e .tl3d-arm {
+  width: 2px;
+  height: 22px;
+  transform: translate3d(0, 0, 28px);
+}
+
+.tl-w .tl3d-arm {
+  width: 2px;
+  height: 22px;
+  transform: translate3d(0, -22px, 28px);
+}
+
+.tl3d-housing {
+  width: 8px;
+  height: 22px;
+  background: #111111;
+  border: 1px solid rgba(145, 199, 136, 0.25);
+  border-radius: 2px;
+  padding: 2px 1px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+  position: absolute;
+  left: -2px;
+  top: -9px;
+  transform-style: preserve-3d;
+  box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.7);
+  transition: border-color 0.3s ease;
+}
+
+/* Directional rotations to face the oncoming traffic */
+.tl-n .tl3d-housing {
+  transform: translate3d(-22px, 0, 26px) rotateX(-90deg) rotateY(180deg);
+}
+
+.tl-s .tl3d-housing {
+  transform: translate3d(22px, 0, 26px) rotateX(-90deg);
+}
+
+.tl-e .tl3d-housing {
+  transform: translate3d(0, 22px, 26px) rotateX(-90deg) rotateY(-90deg);
+}
+
+.tl-w .tl3d-housing {
+  transform: translate3d(0, -22px, 26px) rotateX(-90deg) rotateY(90deg);
+}
+
+.tl3d-housing.tl3d-active {
+  border-color: rgba(42, 157, 143, 0.5);
+  box-shadow: 0 0 12px rgba(42, 157, 143, 0.15), 2px 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.tl3d-bulb {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--signal-off);
+  align-self: center;
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.tl3d-bulb.tl3d-red.on {
+  background: var(--signal-red);
+  box-shadow: 0 0 8px var(--signal-red-glow), 0 0 16px rgba(230, 57, 70, 0.3);
+  animation: signal-red-glow 3s ease-in-out infinite;
+}
+
+.tl3d-bulb.tl3d-yellow.on {
+  background: var(--signal-yellow);
+  box-shadow: 0 0 8px var(--signal-yellow-glow), 0 0 16px rgba(245, 158, 11, 0.3);
+  animation: signal-yellow-glow 1s ease-in-out infinite;
+}
+
+.tl3d-bulb.tl3d-green.on {
+  background: var(--signal-green);
+  box-shadow: 0 0 10px var(--signal-green-glow), 0 0 20px rgba(42, 157, 143, 0.4);
+  animation: signal-green-glow 2s ease-in-out infinite;
+}
+
+.tl3d-cone {
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 40px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(34, 197, 94, 0.35) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Cantilever offset for ground glows under hanging lights */
+.tl-n .tl3d-cone {
+  transform: translate3d(-22px, 0, 0.5px) translateX(-50%);
+}
+
+.tl-s .tl3d-cone {
+  transform: translate3d(22px, 0, 0.5px) translateX(-50%);
+}
+
+.tl-e .tl3d-cone {
+  transform: translate3d(0, 22px, 0.5px) translateX(-50%);
+}
+
+.tl-w .tl3d-cone {
+  transform: translate3d(0, -22px, 0.5px) translateX(-50%);
+}
+
+/* ══════════════════════════════════════════════════════════
+   SIGNAL GROUND GLOWS
+   ══════════════════════════════════════════════════════════ */
+
+.signal-ground-glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+  animation: glow-breathe 2s ease-in-out infinite;
+}
+
+@keyframes glow-breathe {
+
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.9;
+    transform: scale(1.1);
+  }
+}
+
+.glow-n {
+  top: 15%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 80px;
+  height: 40px;
+  background: radial-gradient(ellipse, rgba(34, 197, 94, 0.25) 0%, transparent 70%);
+}
+
+.glow-s {
+  bottom: 15%;
+  left: 50%;
+  transform: translate(-50%, 50%);
+  width: 80px;
+  height: 40px;
+  background: radial-gradient(ellipse, rgba(34, 197, 94, 0.25) 0%, transparent 70%);
+}
+
+.glow-e {
+  top: 50%;
+  right: 15%;
+  transform: translate(50%, -50%);
+  width: 40px;
+  height: 80px;
+  background: radial-gradient(ellipse, rgba(34, 197, 94, 0.25) 0%, transparent 70%);
+}
+
+.glow-w {
+  top: 50%;
+  left: 15%;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 80px;
+  background: radial-gradient(ellipse, rgba(34, 197, 94, 0.25) 0%, transparent 70%);
+}
+
+/* ══════════════════════════════════════════════════════════
+   3D VEHICLES
+   ══════════════════════════════════════════════════════════ */
+
+.vehicle3d {
+  position: absolute;
+  width: var(--w);
+  height: var(--l);
+  transform-style: preserve-3d;
+  z-index: 6;
+}
+
+/* Chassis styling */
+.v-chassis {
+  position: absolute;
+  width: var(--w);
+  height: var(--l);
+  transform-style: preserve-3d;
+}
+
+.v-chassis .face {
+  position: absolute;
+  background: var(--vcolor);
+}
+
+.v-chassis .f-top {
+  width: 100%;
+  height: 100%;
+  transform: translateZ(var(--h));
+  border: 0.5px solid rgba(255, 255, 255, 0.15);
+}
+
+.v-chassis .f-front {
+  width: var(--w);
+  height: var(--h);
+  bottom: 0;
+  transform-origin: bottom;
+  transform: rotateX(-90deg);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.35) 0%, var(--vcolor) 100%);
+}
+
+.v-chassis .f-back {
+  width: var(--w);
+  height: var(--h);
+  top: 0;
+  transform-origin: top;
+  transform: rotateX(90deg);
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.35) 0%, var(--vcolor) 100%);
+}
+
+.v-chassis .f-left {
+  width: var(--h);
+  height: var(--l);
+  left: 0;
+  transform-origin: left;
+  transform: rotateY(-90deg);
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.2) 0%, var(--vcolor) 100%);
+}
+
+.v-chassis .f-right {
+  width: var(--h);
+  height: var(--l);
+  right: 0;
+  transform-origin: right;
+  transform: rotateY(90deg);
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.2) 0%, var(--vcolor) 100%);
+}
+
+/* Cabin styling */
+.v-cabin {
+  position: absolute;
+  width: var(--wc);
+  height: var(--lc);
+  left: var(--cl);
+  top: var(--ct);
+  transform: translateZ(var(--h));
+  transform-style: preserve-3d;
+}
+
+.v-cabin .face {
+  position: absolute;
+  background: rgba(16, 22, 18, 0.9);
+  /* Dark glass */
+  border: 0.5px solid rgba(145, 199, 136, 0.25);
+}
+
+.v-cabin .f-top {
+  width: 100%;
+  height: 100%;
+  transform: translateZ(var(--hc));
+  background: var(--vcolor);
+  border: 0.5px solid rgba(255, 255, 255, 0.15);
+}
+
+.v-cabin .f-front {
+  width: var(--wc);
+  height: var(--hc);
+  bottom: 0;
+  transform-origin: bottom;
+  transform: rotateX(-90deg);
+}
+
+.v-cabin .f-back {
+  width: var(--wc);
+  height: var(--hc);
+  top: 0;
+  transform-origin: top;
+  transform: rotateX(90deg);
+}
+
+.v-cabin .f-left {
+  width: var(--hc);
+  height: var(--lc);
+  left: 0;
+  transform-origin: left;
+  transform: rotateY(-90deg);
+}
+
+.v-cabin .f-right {
+  width: var(--hc);
+  height: var(--lc);
+  right: 0;
+  transform-origin: right;
+  transform: rotateY(90deg);
+}
+
+/* 3D wheels as circular details on left and right chassis faces */
+.v-chassis .f-left::before,
+.v-chassis .f-left::after,
+.v-chassis .f-right::before,
+.v-chassis .f-right::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  width: 4px;
+  height: 4px;
+  background: #080808;
+  border-radius: 50%;
+  border: 0.5px solid #151515;
+}
+
+.v-chassis .f-left::before,
+.v-chassis .f-right::before {
+  left: 20%;
+}
+
+.v-chassis .f-left::after,
+.v-chassis .f-right::after {
+  right: 20%;
+}
+
+/* Headlights (White/Yellow glow) */
+.v-n .v-chassis .f-front::before,
+.v-n .v-chassis .f-front::after,
+.v-s .v-chassis .f-back::before,
+.v-s .v-chassis .f-back::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  width: 2px;
+  height: 2px;
+  background: #FFF;
+  border-radius: 50%;
+  box-shadow: 0 0 4px #FFF, 0 0 10px #FFD166;
+}
+
+.v-n .v-chassis .f-front::before,
+.v-s .v-chassis .f-back::before {
+  left: 1px;
+}
+
+.v-n .v-chassis .f-front::after,
+.v-s .v-chassis .f-back::after {
+  right: 1px;
+}
+
+.v-e .v-chassis .f-left::before,
+.v-e .v-chassis .f-left::after,
+.v-w .v-chassis .f-right::before,
+.v-w .v-chassis .f-right::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  width: 2px;
+  height: 2px;
+  background: #FFF;
+  border-radius: 50%;
+  box-shadow: 0 0 4px #FFF, 0 0 10px #FFD166;
+}
+
+.v-e .v-chassis .f-left::before,
+.v-w .v-chassis .f-right::before {
+  top: 1px;
+}
+
+.v-e .v-chassis .f-left::after,
+.v-w .v-chassis .f-right::after {
+  bottom: 1px;
+}
+
+/* Taillights (Red glow) */
+.v-n .v-chassis .f-back::before,
+.v-n .v-chassis .f-back::after,
+.v-s .v-chassis .f-front::before,
+.v-s .v-chassis .f-front::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  width: 2px;
+  height: 1.5px;
+  background: var(--signal-red);
+  box-shadow: 0 0 4px var(--signal-red-glow);
+}
+
+.v-n .v-chassis .f-back::before,
+.v-s .v-chassis .f-front::before {
+  left: 1px;
+}
+
+.v-n .v-chassis .f-back::after,
+.v-s .v-chassis .f-front::after {
+  right: 1px;
+}
+
+.v-e .v-chassis .f-right::before,
+.v-e .v-chassis .f-right::after,
+.v-w .v-chassis .f-left::before,
+.v-w .v-chassis .f-left::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  width: 2px;
+  height: 1.5px;
+  background: var(--signal-red);
+  box-shadow: 0 0 4px var(--signal-red-glow);
+}
+
+.v-e .v-chassis .f-right::before,
+.v-w .v-chassis .f-left::before {
+  top: 1px;
+}
+
+.v-e .v-chassis .f-right::after,
+.v-w .v-chassis .f-left::after {
+  bottom: 1px;
+}
+
+/* Vehicle Trail */
+.vehicle3d-trail {
+  position: absolute;
+  height: 1px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(145, 199, 136, 0.3));
+  animation: trail-fade 0.6s ease-out infinite;
+}
+
+@keyframes trail-fade {
+  0% {
+    opacity: 0.7;
+    width: 24px;
+    right: 100%;
+  }
+
+  100% {
+    opacity: 0;
+    width: 8px;
+    right: 100%;
+  }
+}
+
+/* Vehicle lane animations */
+.v-n {
+  left: calc(50% + 10px);
+  animation: drive-n 3s linear infinite;
+}
+
+@keyframes drive-n {
+  0% {
+    top: -20px;
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 1;
+  }
+
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    top: calc(50% - 45px);
+    opacity: 0;
+  }
+}
+
+.v-s {
+  left: calc(50% - 30px);
+  animation: drive-s 3s linear infinite;
+}
+
+@keyframes drive-s {
+  0% {
+    top: calc(100% + 20px);
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 1;
+  }
+
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    top: calc(50% + 45px);
+    opacity: 0;
+  }
+}
+
+.v-e {
+  top: calc(50% - 28px);
+  width: 12px;
+  height: 20px;
+  animation: drive-e 3s linear infinite;
+}
+
+.v-e .vehicle3d-body {
+  width: 12px;
+  height: 20px;
+}
+
+.v-e .vehicle3d-roof {
+  width: 7px;
+  height: 12px;
+  top: 4px;
+  left: -5px;
+}
+
+@keyframes drive-e {
+  0% {
+    left: calc(100% + 20px);
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 1;
+  }
+
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    left: calc(50% + 45px);
+    opacity: 0;
+  }
+}
+
+.v-w {
+  top: calc(50% + 8px);
+  width: 12px;
+  height: 20px;
+  animation: drive-w 3s linear infinite;
+}
+
+.v-w .vehicle3d-body {
+  width: 12px;
+  height: 20px;
+}
+
+.v-w .vehicle3d-roof {
+  width: 7px;
+  height: 12px;
+  top: 4px;
+  right: -5px;
+}
+
+@keyframes drive-w {
+  0% {
+    left: -20px;
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 1;
+  }
+
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    left: calc(50% - 45px);
+    opacity: 0;
+  }
+}
+
+.vs-stopped .vehicle3d {
+  animation-play-state: paused !important;
+}
+
+.vs-flowing .v-chassis .face {
+  border-color: rgba(42, 157, 143, 0.5);
+  box-shadow: 0 0 4px rgba(42, 157, 143, 0.25);
+}
+
+/* ══════════════════════════════════════════════════════════
+   HUD OVERLAYS
+   ══════════════════════════════════════════════════════════ */
+
+.hud-overlays {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hud-lane {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 64px;
+  transition: border-color 0.3s ease, background 0.3s ease;
+  box-shadow: 0 4px 12px rgba(82, 115, 77, 0.06);
+}
+
+.hud-lane.hud-active {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 14px var(--accent-primary-dim);
+}
+
+.hud-n {
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.hud-s {
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.hud-e {
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+}
+
+.hud-w {
+  top: 50%;
+  left: 8px;
+  transform: translateY(-50%);
+}
+
+.hud-lane-name {
+  font-size: 0.58rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.hud-density {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.hud-signal {
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 2px 5px;
+  border-radius: var(--radius-full);
+}
+
+.hud-signal-green {
+  background: var(--signal-green-dim);
+  color: var(--signal-green);
+}
+
+.hud-signal-red {
+  background: var(--signal-red-dim);
+  color: var(--signal-red);
+}
+
+.hud-signal-yellow {
+  background: var(--signal-yellow-dim);
+  color: var(--signal-yellow);
+}
+
+.hud-timer {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--signal-green);
+}
+
+/* ══════════════════════════════════════════════════════════
+   EMERGENCY STROBE
+   ══════════════════════════════════════════════════════════ */
+
+.emergency-strobe {
+  position: absolute;
+  inset: 0;
+  background: rgba(230, 57, 70, 0.08);
+  border-radius: inherit;
+  animation: emergency-flash 0.4s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* ══════════════════════════════════════════════════════════
+   LANE STATS ROW
+   ══════════════════════════════════════════════════════════ */
+
+.lane-stats-row {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), 1fr);
+  gap: 8px;
+}
+
+.lane-stat-card {
+  background: rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  text-align: center;
+  transition: all var(--transition-normal);
+  box-shadow: 0 4px 12px rgba(82, 115, 77, 0.04);
+}
+
+.lane-stat-card.active {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 12px var(--accent-primary-dim), 0 4px 12px rgba(82, 115, 77, 0.06);
+}
+
+.lane-stat-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+}
+
+.lane-density-bar {
+  height: 4px;
+  background: var(--bg-primary);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+
+.lane-density-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  min-width: 2px;
+}
+
+.lane-stat-density {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.lane-stat-unit {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.lane-stat-sub {
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+/* ── Road segments for different 3-Way configurations ── */
+.road-n {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: 50%;
+  width: 90px;
+  transform: translateX(-50%);
+  background: var(--bg-road, #111111);
+  border-left: 2px solid var(--border, #232323);
+  border-right: 2px solid var(--border, #232323);
+}
+
+.road-s {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 50%;
+  width: 90px;
+  transform: translateX(-50%);
+  background: var(--bg-road, #111111);
+  border-left: 2px solid var(--border, #232323);
+  border-right: 2px solid var(--border, #232323);
+}
+
+.road-e {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 50%;
+  height: 90px;
+  transform: translateY(-50%);
+  background: var(--bg-road, #111111);
+  border-top: 2px solid var(--border, #232323);
+  border-bottom: 2px solid var(--border, #232323);
+}
+
+/* ── Divider segments for different 3-Way configurations ── */
+.divider-n-half {
+  height: 50% !important;
+  bottom: auto !important;
+}
+
+.divider-s-half {
+  height: 50% !important;
+  top: auto !important;
+}
+
+.divider-e-half {
+  width: 50% !important;
+  left: auto !important;
+}
+
+/* ── Custom wide buildings for different 3-Way configurations ── */
+.building-south-wide {
+  bottom: 8px;
+  left: 50%;
+  width: 260px;
+  height: 60px;
+  transform: translateX(-50%);
+}
+
+.building-north-wide {
+  top: 8px;
+  left: 50%;
+  width: 260px;
+  height: 60px;
+  transform: translateX(-50%);
+}
+
+.building-west-wide {
+  left: 8px;
+  top: 50%;
+  width: 60px;
+  height: 260px;
+  transform: translateY(-50%);
+}
+
+/* ── Concrete Sidewalks ── */
+.sidewalk {
+  position: absolute;
+  background: #141715;
+  border-radius: 4px;
+  transform: translateZ(0.2px);
+  border: 1px solid rgba(82, 115, 77, 0.25);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.8);
+}
+
+.sidewalk::before {
+  /* Concrete grid tiles */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(0deg, transparent, transparent 15px, rgba(82, 115, 77, 0.04) 15px, rgba(82, 115, 77, 0.04) 16px),
+    repeating-linear-gradient(90deg, transparent, transparent 15px, rgba(82, 115, 77, 0.04) 15px, rgba(82, 115, 77, 0.04) 16px);
+}
+
+/* Curb lines along street corners */
+.corner-nw {
+  top: 0;
+  left: 0;
+  width: 135px;
+  height: 135px;
+  border-right: 2.5px solid #FF9F1C;
+  border-bottom: 2.5px solid #FF9F1C;
+}
+
+.corner-ne {
+  top: 0;
+  right: 0;
+  width: 135px;
+  height: 135px;
+  border-left: 2.5px solid #FF9F1C;
+  border-bottom: 2.5px solid #FF9F1C;
+}
+
+.corner-sw {
+  bottom: 0;
+  left: 0;
+  width: 135px;
+  height: 135px;
+  border-right: 2.5px solid #FF9F1C;
+  border-top: 2.5px solid #FF9F1C;
+}
+
+.corner-se {
+  bottom: 0;
+  right: 0;
+  width: 135px;
+  height: 135px;
+  border-left: 2.5px solid #FF9F1C;
+  border-top: 2.5px solid #FF9F1C;
+}
+
+.corner-south-wide {
+  bottom: 0;
+  left: 0;
+  width: 360px;
+  height: 135px;
+  border-top: 2.5px solid #FF9F1C;
+}
+
+.corner-north-wide {
+  top: 0;
+  left: 0;
+  width: 360px;
+  height: 135px;
+  border-bottom: 2.5px solid #FF9F1C;
+}
+
+.corner-west-wide {
+  top: 0;
+  left: 0;
+  width: 135px;
+  height: 360px;
+  border-right: 2.5px solid #FF9F1C;
+}
+
+/* ── 3D Trees ── */
+.tree3d {
+  position: absolute;
+  transform-style: preserve-3d;
+  z-index: 5;
+  width: 1px;
+  height: 1px;
+}
+
+.tree-trunk {
+  position: absolute;
+  width: 2.5px;
+  height: 12px;
+  background: #3e271a;
+  transform-origin: bottom;
+  transform: rotateX(-90deg);
+  border-radius: 0.5px;
+}
+
+.tree-foliage {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: #52734D;
+  border-radius: 50%;
+  transform: translate3d(-6px, -6px, 12px);
+  box-shadow: inset -3px -3px 8px rgba(0, 0, 0, 0.5), 0 0 10px rgba(82, 115, 77, 0.35);
+  border: 0.5px solid rgba(145, 199, 136, 0.3);
+}
+
+/* ── 3D Streetlights ── */
+.streetlight3d {
+  position: absolute;
+  transform-style: preserve-3d;
+  z-index: 8;
+  width: 1px;
+  height: 1px;
+}
+
+.sl-pole {
+  position: absolute;
+  width: 2px;
+  height: 30px;
+  background: linear-gradient(180deg, #5a6e5d 0%, #222b24 100%);
+  transform-origin: bottom;
+  transform: rotateX(-90deg);
+}
+
+.sl-arm {
+  position: absolute;
+  background: #4A5D4E;
+}
+
+.sl-e .sl-arm {
+  width: 12px;
+  height: 2px;
+  transform: translate3d(0, 0, 30px);
+}
+
+.sl-w .sl-arm {
+  width: 12px;
+  height: 2px;
+  transform: translate3d(-12px, 0, 30px);
+}
+
+.sl-s .sl-arm {
+  width: 2px;
+  height: 12px;
+  transform: translate3d(0, 0, 30px);
+}
+
+.sl-n .sl-arm {
+  width: 2px;
+  height: 12px;
+  transform: translate3d(0, -12px, 30px);
+}
+
+.sl-head {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #FFD166;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #FFD166, 0 0 16px rgba(255, 209, 102, 0.8);
+}
+
+.sl-e .sl-head {
+  transform: translate3d(12px, -1px, 30px);
+}
+
+.sl-w .sl-head {
+  transform: translate3d(-14px, -1px, 30px);
+}
+
+.sl-s .sl-head {
+  transform: translate3d(-1px, 12px, 30px);
+}
+
+.sl-n .sl-head {
+  transform: translate3d(-1px, -14px, 30px);
+}
+
+.sl-glow {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 209, 102, 0.16) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 1;
+  left: -25px;
+  top: -25px;
+}
+
+/* ── 3D Bicycles in vehicle stream ── */
+.v-type-bicycle .v-cabin {
+  background: none;
+  border: none;
+}
+
+.v-type-bicycle .v-cabin .face {
+  background: #2D2D2D;
+  border: none;
+}
+
+.v-type-bicycle .v-cabin .f-top {
+  border-radius: 50%;
+  background: #e0ac69;
+  /* skin tone / helmet */
+  border: 0.5px solid #222;
+}
+
+.v-type-bicycle .v-chassis .face {
+  background: var(--vcolor);
+}
+
+.v-type-bicycle .v-chassis .f-left::before,
+.v-type-bicycle .v-chassis .f-left::after,
+.v-type-bicycle .v-chassis .f-right::before,
+.v-type-bicycle .v-chassis .f-right::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  width: 3px;
+  height: 3px;
+  background: #111;
+  border-radius: 50%;
+  border: none;
+}
+
+/* ── 3D Pedestrians ── */
+.pedestrian3d {
+  position: absolute;
+  transform-style: preserve-3d;
+  z-index: 7;
+  width: 1px;
+  height: 1px;
+}
+
+.pedestrian3d .p-body {
+  position: absolute;
+  width: 2.5px;
+  height: 2px;
+  background: #EE6C4D;
+  /* shirt color */
+  transform-origin: bottom;
+  transform: rotateX(-90deg);
+  height: 7px;
+  border-radius: 0.5px;
+}
+
+.pedestrian3d .p-head {
+  position: absolute;
+  width: 2.5px;
+  height: 2.5px;
+  background: #e0ac69;
+  border-radius: 50%;
+  transform: translate3d(-1px, -1px, 7px);
+}
+
+/* ── 3D Sidewalk Cyclists ── */
+.cyclist3d {
+  position: absolute;
+  transform-style: preserve-3d;
+  z-index: 7;
+  width: 1px;
+  height: 1px;
+}
+
+.cyclist3d .c-frame {
+  position: absolute;
+  width: 1px;
+  height: 8px;
+  background: #52734D;
+  transform-origin: bottom;
+  transform: rotateX(-90deg);
+  height: 4px;
+}
+
+.cyclist3d .c-rider {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: #333;
+  transform: translate3d(-0.5px, -1px, 4px);
+  transform-style: preserve-3d;
+}
+
+.cyclist3d .c-rider::after {
+  content: '';
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: #e0ac69;
+  border-radius: 50%;
+  transform: translate3d(0, 0, 3px);
+}
+
+.cyclist3d .c-wheels::before,
+.cyclist3d .c-wheels::after {
+  content: '';
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  background: #111;
+  border-radius: 50%;
+  transform: rotateX(-90deg);
+}
+
+.cyclist3d .c-wheels::before {
+  transform: rotateX(-90deg) translate3d(0, 0, -2px);
+}
+
+.cyclist3d .c-wheels::after {
+  transform: rotateX(-90deg) translate3d(0, 0, 4px);
+}
+
+/* ── Sidewalk Loop animations (Walkers: 12s, Cyclists: 6s) ── */
+.walk-nw-loop {
+  animation: walk-nw-loop 12s linear infinite;
+}
+
+.walk-ne-loop {
+  animation: walk-ne-loop 12s linear infinite;
+}
+
+.walk-sw-loop {
+  animation: walk-sw-loop 12s linear infinite;
+}
+
+.walk-se-loop {
+  animation: walk-se-loop 12s linear infinite;
+}
+
+.cycle-nw-loop {
+  animation: walk-nw-loop 6s linear infinite;
+}
+
+.cycle-ne-loop {
+  animation: walk-ne-loop 6s linear infinite;
+}
+
+.cycle-se-loop {
+  animation: walk-se-loop 6s linear infinite;
+}
+
+@keyframes walk-nw-loop {
+
+  0%,
+  100% {
+    left: 15px;
+    top: 15px;
+    transform: translate3d(0, 0, 0) rotateZ(90deg);
+  }
+
+  25% {
+    left: 15px;
+    top: 115px;
+    transform: translate3d(0, 0, 0) rotateZ(0deg);
+  }
+
+  50% {
+    left: 115px;
+    top: 115px;
+    transform: translate3d(0, 0, 0) rotateZ(-90deg);
+  }
+
+  75% {
+    left: 115px;
+    top: 15px;
+    transform: translate3d(0, 0, 0) rotateZ(180deg);
+  }
+}
+
+@keyframes walk-ne-loop {
+
+  0%,
+  100% {
+    left: 245px;
+    top: 15px;
+    transform: translate3d(0, 0, 0) rotateZ(0deg);
+  }
+
+  25% {
+    left: 345px;
+    top: 15px;
+    transform: translate3d(0, 0, 0) rotateZ(-90deg);
+  }
+
+  50% {
+    left: 345px;
+    top: 115px;
+    transform: translate3d(0, 0, 0) rotateZ(180deg);
+  }
+
+  75% {
+    left: 245px;
+    top: 115px;
+    transform: translate3d(0, 0, 0) rotateZ(90deg);
+  }
+}
+
+@keyframes walk-sw-loop {
+
+  0%,
+  100% {
+    left: 15px;
+    top: 245px;
+    transform: translate3d(0, 0, 0) rotateZ(90deg);
+  }
+
+  25% {
+    left: 15px;
+    top: 345px;
+    transform: translate3d(0, 0, 0) rotateZ(0deg);
+  }
+
+  50% {
+    left: 115px;
+    top: 345px;
+    transform: translate3d(0, 0, 0) rotateZ(-90deg);
+  }
+
+  75% {
+    left: 115px;
+    top: 245px;
+    transform: translate3d(0, 0, 0) rotateZ(180deg);
+  }
+}
+
+@keyframes walk-se-loop {
+
+  0%,
+  100% {
+    left: 245px;
+    top: 245px;
+    transform: translate3d(0, 0, 0) rotateZ(0deg);
+  }
+
+  25% {
+    left: 245px;
+    top: 345px;
+    transform: translate3d(0, 0, 0) rotateZ(-90deg);
+  }
+
+  50% {
+    left: 345px;
+    top: 345px;
+    transform: translate3d(0, 0, 0) rotateZ(180deg);
+  }
+
+  75% {
+    left: 345px;
+    top: 245px;
+    transform: translate3d(0, 0, 0) rotateZ(90deg);
+  }
+}
+
+/* Wide T-Junction Block Sidewalks loops */
+.walk-south-wide {
+  animation: walk-south-wide 10s linear infinite alternate;
+}
+
+.walk-north-wide {
+  animation: walk-north-wide 10s linear infinite alternate;
+}
+
+.walk-west-wide {
+  animation: walk-west-wide 10s linear infinite alternate;
+}
+
+@keyframes walk-south-wide {
+  0% {
+    left: 40px;
+    top: 310px;
+    transform: translate3d(0, 0, 0) rotateZ(90deg);
+  }
+
+  100% {
+    left: 320px;
+    top: 310px;
+    transform: translate3d(0, 0, 0) rotateZ(90deg);
+  }
+}
+
+@keyframes walk-north-wide {
+  0% {
+    left: 40px;
+    top: 50px;
+    transform: translate3d(0, 0, 0) rotateZ(90deg);
+  }
+
+  100% {
+    left: 320px;
+    top: 50px;
+    transform: translate3d(0, 0, 0) rotateZ(90deg);
+  }
+}
+
+@keyframes walk-west-wide {
+  0% {
+    left: 50px;
+    top: 40px;
+    transform: translate3d(0, 0, 0) rotateZ(0deg);
+  }
+
+  100% {
+    left: 50px;
+    top: 320px;
+    transform: translate3d(0, 0, 0) rotateZ(0deg);
+  }
+}
+
+/* ── Zebra Crossing walk animations (5s loop: walks across in 4s, pauses 1s) ── */
+.cross-n-lr {
+  animation: cross-n-lr 5s linear infinite;
+}
+
+.cross-n-rl {
+  animation: cross-n-rl 5s linear infinite;
+}
+
+.cross-s-lr {
+  animation: cross-s-lr 5s linear infinite;
+}
+
+.cross-s-rl {
+  animation: cross-s-rl 5s linear infinite;
+}
+
+.cross-e-tb {
+  animation: cross-e-tb 5s linear infinite;
+}
+
+.cross-e-bt {
+  animation: cross-e-bt 5s linear infinite;
+}
+
+.cross-w-tb {
+  animation: cross-w-tb 5s linear infinite;
+}
+
+.cross-w-bt {
+  animation: cross-w-bt 5s linear infinite;
+}
+
+@keyframes cross-n-lr {
+  0% {
+    left: 120px;
+    top: 98px;
+    opacity: 0;
+    transform: rotateZ(90deg);
+  }
+
+  10%,
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    left: 240px;
+    top: 98px;
+    opacity: 0;
+    transform: rotateZ(90deg);
+  }
+}
+
+@keyframes cross-n-rl {
+  0% {
+    left: 240px;
+    top: 108px;
+    opacity: 0;
+    transform: rotateZ(-90deg);
+  }
+
+  10%,
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    left: 120px;
+    top: 108px;
+    opacity: 0;
+    transform: rotateZ(-90deg);
+  }
+}
+
+@keyframes cross-s-lr {
+  0% {
+    left: 120px;
+    top: 254px;
+    opacity: 0;
+    transform: rotateZ(90deg);
+  }
+
+  10%,
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    left: 240px;
+    top: 254px;
+    opacity: 0;
+    transform: rotateZ(90deg);
+  }
+}
+
+@keyframes cross-s-rl {
+  0% {
+    left: 240px;
+    top: 264px;
+    opacity: 0;
+    transform: rotateZ(-90deg);
+  }
+
+  10%,
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    left: 120px;
+    top: 264px;
+    opacity: 0;
+    transform: rotateZ(-90deg);
+  }
+}
+
+@keyframes cross-e-tb {
+  0% {
+    left: 254px;
+    top: 120px;
+    opacity: 0;
+    transform: rotateZ(180deg);
+  }
+
+  10%,
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    left: 254px;
+    top: 240px;
+    opacity: 0;
+    transform: rotateZ(180deg);
+  }
+}
+
+@keyframes cross-e-bt {
+  0% {
+    left: 264px;
+    top: 240px;
+    opacity: 0;
+    transform: rotateZ(0deg);
+  }
+
+  10%,
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    left: 264px;
+    top: 120px;
+    opacity: 0;
+    transform: rotateZ(0deg);
+  }
+}
+
+@keyframes cross-w-tb {
+  0% {
+    left: 98px;
+    top: 120px;
+    opacity: 0;
+    transform: rotateZ(180deg);
+  }
+
+  10%,
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    left: 98px;
+    top: 240px;
+    opacity: 0;
+    transform: rotateZ(180deg);
+  }
+}
+
+@keyframes cross-w-bt {
+  0% {
+    left: 108px;
+    top: 240px;
+    opacity: 0;
+    transform: rotateZ(0deg);
+  }
+
+  10%,
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    left: 108px;
+    top: 120px;
+    opacity: 0;
+    transform: rotateZ(0deg);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   SCENE LIGHTING & 3D DECORATION
+   ══════════════════════════════════════════════════════════ */
+
+/* ── Light shaft sway ── */
+@keyframes light-shaft-sway {
+  0%, 100% { transform: translateX(-50%) rotate(-3deg); opacity: 0.7; }
+  50%       { transform: translateX(-50%) rotate(3deg);  opacity: 1; }
+}
+
+/* ── Center box pulse ── */
+@keyframes center-box-pulse {
+  0%, 100% { opacity: 0.4; transform: translate(-50%, -50%) scale(1); }
+  50%       { opacity: 0.9; transform: translate(-50%, -50%) scale(1.15); }
+}
+
+/* ── Corner ambient light orbs ── */
+.scene-corner-glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  animation: corner-orb-breathe 5s ease-in-out infinite;
+}
+
+.scene-corner-glow.nw {
+  top: 10px; left: 10px;
+  width: 80px; height: 80px;
+  background: radial-gradient(circle, rgba(196, 106, 61, 0.18) 0%, transparent 70%);
+  animation-delay: 0s;
+}
+.scene-corner-glow.ne {
+  top: 10px; right: 10px;
+  width: 70px; height: 70px;
+  background: radial-gradient(circle, rgba(42, 157, 143, 0.12) 0%, transparent 70%);
+  animation-delay: 1.2s;
+}
+.scene-corner-glow.sw {
+  bottom: 20px; left: 10px;
+  width: 65px; height: 65px;
+  background: radial-gradient(circle, rgba(42, 157, 143, 0.10) 0%, transparent 70%);
+  animation-delay: 2.4s;
+}
+.scene-corner-glow.se {
+  bottom: 20px; right: 10px;
+  width: 75px; height: 75px;
+  background: radial-gradient(circle, rgba(196, 106, 61, 0.14) 0%, transparent 70%);
+  animation-delay: 3.6s;
+}
+
+@keyframes corner-orb-breathe {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50%       { opacity: 1;   transform: scale(1.3); }
+}
+
+/* ── Ambient horizon fog strip ── */
+.scene-fog-layer {
+  position: absolute;
+  left: 0; right: 0;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.scene-fog-layer.top {
+  top: 0;
+  height: 50px;
+  background: linear-gradient(180deg, rgba(4, 6, 6, 0.75) 0%, transparent 100%);
+}
+
+.scene-fog-layer.bottom {
+  bottom: 0;
+  height: 40px;
+  background: linear-gradient(0deg, rgba(4, 6, 6, 0.6) 0%, transparent 100%);
+}
+
+.scene-fog-layer.left-vignette {
+  top: 0; bottom: 0; left: 0;
+  width: 60px;
+  background: linear-gradient(90deg, rgba(4, 6, 6, 0.5) 0%, transparent 100%);
+}
+
+.scene-fog-layer.right-vignette {
+  top: 0; bottom: 0; right: 0;
+  width: 60px;
+  background: linear-gradient(270deg, rgba(4, 6, 6, 0.5) 0%, transparent 100%);
+}
+
+/* ── Floating light orbs (ambient scene fill) ── */
+.scene-light-orb {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 2;
+  filter: blur(8px);
+  animation: orb-float 6s ease-in-out infinite;
+}
+
+.scene-light-orb.orb-1 {
+  width: 40px; height: 40px;
+  top: 18%; left: 15%;
+  background: radial-gradient(circle, rgba(255, 159, 28, 0.22) 0%, transparent 70%);
+  animation-duration: 7s;
+  animation-delay: 0s;
+}
+.scene-light-orb.orb-2 {
+  width: 30px; height: 30px;
+  top: 22%; right: 18%;
+  background: radial-gradient(circle, rgba(42, 157, 143, 0.2) 0%, transparent 70%);
+  animation-duration: 9s;
+  animation-delay: 2s;
+}
+.scene-light-orb.orb-3 {
+  width: 24px; height: 24px;
+  bottom: 25%; left: 20%;
+  background: radial-gradient(circle, rgba(42, 157, 143, 0.16) 0%, transparent 70%);
+  animation-duration: 11s;
+  animation-delay: 4s;
+}
+.scene-light-orb.orb-4 {
+  width: 36px; height: 36px;
+  bottom: 22%; right: 15%;
+  background: radial-gradient(circle, rgba(196, 106, 61, 0.18) 0%, transparent 70%);
+  animation-duration: 8s;
+  animation-delay: 1s;
+}
+
+@keyframes orb-float {
+  0%, 100% { transform: translateY(0px) scale(1); opacity: 0.6; }
+  33%       { transform: translateY(-8px) scale(1.1); opacity: 1; }
+  66%       { transform: translateY(5px) scale(0.95); opacity: 0.7; }
+}
+
+/* ── Signal ground glow enhancement ── */
+.signal-ground-glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+  animation: ground-glow-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes ground-glow-pulse {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50%       { opacity: 1;   transform: scale(1.08); }
+}
+
+/* ── Road edge highlight lines ── */
+.road-ns::before,
+.road-ns::after {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 1px;
+  background: linear-gradient(180deg,
+    transparent 0%,
+    rgba(255, 159, 28, 0.15) 20%,
+    rgba(255, 159, 28, 0.25) 50%,
+    rgba(255, 159, 28, 0.15) 80%,
+    transparent 100%
+  );
+}
+.road-ns::before { left: 22px; }
+.road-ns::after  { right: 22px; }
+
+.road-ew::before,
+.road-ew::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(255, 159, 28, 0.12) 20%,
+    rgba(255, 159, 28, 0.22) 50%,
+    rgba(255, 159, 28, 0.12) 80%,
+    transparent 100%
+  );
+}
+.road-ew::before { top: 22px; }
+.road-ew::after  { bottom: 22px; }

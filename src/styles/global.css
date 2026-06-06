@@ -1,0 +1,328 @@
+/* ============================================================
+   TRAFFICSENSE — Global Design System
+   Warm Copper · Amber · Charcoal Dark Theme
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+/* ── Design Tokens ─────────────────────────────────────────── */
+:root {
+  /* ── Backgrounds ── */
+  --bg-primary:      #111111;   /* Dark Luxury Black */
+  --bg-card:         rgba(30, 30, 30, 0.65); /* Frosted Glassmorphic Surface */
+  --bg-elevated:     rgba(40, 40, 40, 0.85);
+  --bg-hover:        rgba(255, 159, 28, 0.08);   /* Orange tint */
+  --bg-road:         #0d0d0d;   /* Rain-slicked Road Black */
+  --bg-intersection: #0d0d0d;   /* Rain-slicked Road Black */
+
+  /* ── Brand Accents ── */
+  --accent-primary:       #FF9F1C;   /* Stripe/Linear Orange */
+  --accent-primary-dim:   rgba(255, 159, 28, 0.12);
+  --accent-primary-glow:  rgba(255, 159, 28, 0.25);
+  --accent-primary-light: #FFD166;
+
+  --accent-secondary:       #FFD166;   /* Secondary Yellow */
+  --accent-secondary-dim:   rgba(255, 209, 102, 0.15);
+  --accent-secondary-glow:  rgba(255, 209, 102, 0.35);
+
+  /* Keep aliases so older component code still compiles */
+  --accent-blue:     #FF9F1C;
+  --accent-blue-dim: rgba(255, 159, 28, 0.12);
+  --accent-teal:     #FFD166;
+
+  /* ── Traffic Signal Colors ── */
+  --signal-green:        #2A9D8F;   /* Signal Green */
+  --signal-green-glow:   rgba(42, 157, 143, 0.45);
+  --signal-green-dim:    rgba(42, 157, 143, 0.12);
+  --signal-yellow:       #FF9F1C;   /* Signal Amber */
+  --signal-yellow-glow:  rgba(255, 159, 28, 0.45);
+  --signal-yellow-dim:   rgba(255, 159, 28, 0.12);
+  --signal-red:          #E63946;   /* Signal Red */
+  --signal-red-glow:     rgba(230, 57, 70, 0.45);
+  --signal-red-dim:      rgba(230, 57, 70, 0.12);
+  --signal-off:          #252525;   /* Dark offline lamp */
+
+  /* ── Text ── */
+  --text-primary:    #F8F9FA;   /* Off-white */
+  --text-secondary:  #D1D1D6;   /* Apple-style secondary text */
+  --text-muted:      #8E8E93;   /* Muted grey */
+  --text-accent:     #FF9F1C;
+
+  /* ── Borders ── */
+  --border:          rgba(255, 255, 255, 0.08);  /* Clean white border */
+  --border-bright:   rgba(255, 159, 28, 0.22);  /* Orange border light */
+  --border-accent:   rgba(255, 159, 28, 0.35);
+
+  /* ── Density Colors ── */
+  --density-low:     #2A9D8F;   /* Green */
+  --density-mid:     #FF9F1C;   /* Amber */
+  --density-high:    #E63946;   /* Red */
+
+  /* ── Spacing ── */
+  --gap-xs:  4px;
+  --gap-sm:  8px;
+  --gap-md:  16px;
+  --gap-lg:  24px;
+  --gap-xl:  32px;
+  --gap-2xl: 48px;
+
+  /* ── Radius ── */
+  --radius-sm:   6px;
+  --radius-md:   12px;
+  --radius-lg:   16px;
+  --radius-xl:   24px;
+  --radius-full: 9999px;
+
+  /* ── Shadows ── */
+  --shadow-card:        0 10px 30px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.2);
+  --shadow-glow-accent: 0 0 24px rgba(255, 159, 28, 0.12);
+  --shadow-glow-green:  0 0 20px rgba(42, 157, 143, 0.25);
+
+  /* ── Transitions ── */
+  --transition-fast:   150ms ease;
+  --transition-normal: 300ms ease;
+  --transition-slow:   600ms ease;
+
+  /* ── Typography ── */
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+}
+
+/* ── Reset & Base ──────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-primary);
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(255, 159, 28, 0.05) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, rgba(255, 209, 102, 0.05) 0px, transparent 50%),
+    radial-gradient(at 50% 50%, rgba(255, 159, 28, 0.02) 0px, transparent 60%),
+    linear-gradient(rgba(255, 255, 255, 0.006) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.006) 1px, transparent 1px),
+    radial-gradient(rgba(255, 255, 255, 0.02) 1.2px, transparent 1.5px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px, 20px 20px;
+  background-attachment: fixed;
+  color: var(--text-primary);
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  position: relative;
+}
+
+/* ── Moving Tech Scanner Scan-line ── */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent, rgba(255, 159, 28, 0.01) 50%, transparent 100%);
+  animation: cyber-scan 12s linear infinite;
+  pointer-events: none;
+  z-index: -1;
+}
+
+@keyframes cyber-scan {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100%); }
+}
+
+/* ── Technical Grid Lines ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: 
+    linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+  background-size: 160px 160px;
+  z-index: -2;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Scrollbar ─────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-primary); }
+::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: var(--radius-full); }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ── Typography Utilities ──────────────────────────────────── */
+.text-mono      { font-family: var(--font-mono); }
+.text-primary   { color: var(--text-primary); }
+.text-secondary { color: var(--text-secondary); }
+.text-muted     { color: var(--text-muted); }
+.text-accent    { color: var(--text-accent); }
+.text-green     { color: var(--signal-green); }
+.text-yellow    { color: var(--signal-yellow); }
+.text-red       { color: var(--signal-red); }
+
+/* ── Card Base (Glassmorphism look) ────────────────────────── */
+.card {
+  background: rgba(23, 35, 46, 0.65);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  padding: var(--gap-lg);
+}
+
+.card-elevated {
+  background: rgba(30, 44, 58, 0.45);
+  backdrop-filter: blur(8px) saturate(120%);
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: var(--radius-md);
+  padding: var(--gap-md);
+}
+
+/* ── Section Header ────────────────────────────────────────── */
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-sm);
+  margin-bottom: var(--gap-md);
+}
+
+.section-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.section-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+/* ── Stat Display ──────────────────────────────────────────── */
+.stat-value {
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.stat-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-top: 4px;
+}
+
+/* ── Badge ─────────────────────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-xs);
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.badge-green {
+  background: var(--signal-green-dim);
+  color: var(--signal-green);
+  border: 1px solid rgba(34, 197, 94, 0.25);
+}
+
+.badge-blue {
+  background: var(--accent-primary-dim);
+  color: var(--accent-primary);
+  border: 1px solid rgba(196, 106, 61, 0.25);
+}
+
+.badge-yellow {
+  background: var(--accent-secondary-dim);
+  color: var(--accent-secondary);
+  border: 1px solid rgba(224, 159, 62, 0.25);
+}
+
+/* ── Grid Layout ───────────────────────────────────────────── */
+.app-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--gap-lg);
+  padding: var(--gap-lg);
+  max-width: 1600px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .app-layout {
+    grid-template-columns: 420px 1fr;
+    grid-template-rows: auto auto;
+  }
+
+  .panel-intersection {
+    grid-row: 1 / 3;
+  }
+}
+
+/* ── Progress Bar Base ─────────────────────────────────────── */
+.progress-track {
+  background: var(--bg-elevated);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  height: 6px;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width var(--transition-slow);
+}
+
+/* ── Divider ───────────────────────────────────────────────── */
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: var(--gap-md) 0;
+}
+
+/* ── Live Indicator ────────────────────────────────────────── */
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--signal-green);
+  box-shadow: 0 0 8px var(--signal-green);
+  animation: live-pulse 2s ease-in-out infinite;
+}
+
+.live-dot.offline {
+  background: var(--signal-red);
+  box-shadow: 0 0 8px var(--signal-red);
+  animation: none;
+}
+
+.live-dot.connecting {
+  background: var(--signal-yellow);
+  box-shadow: 0 0 8px var(--signal-yellow);
+  animation: live-pulse 0.8s ease-in-out infinite;
+}

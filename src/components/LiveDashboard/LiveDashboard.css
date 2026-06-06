@@ -1,0 +1,109 @@
+.dashboard-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-md);
+}
+
+/* Quick Stats */
+.dashboard-quick-stats {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), 1fr);
+  gap: 8px;
+}
+
+.quick-stat-pill {
+  background: rgba(30, 44, 58, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: all var(--transition-normal);
+}
+
+.quick-stat-pill.qs-active {
+  background: rgba(0, 168, 232, 0.08);
+  border-color: rgba(0, 168, 232, 0.3);
+  box-shadow: 0 0 10px rgba(0, 168, 232, 0.1);
+}
+
+.qs-lane {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.qs-density {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.qs-label {
+  font-size: 0.6rem;
+  color: var(--text-muted);
+}
+
+/* Charts */
+.dashboard-charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.chart-card {
+  background: rgba(30, 44, 58, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: var(--radius-md);
+  padding: 12px 12px 8px;
+}
+
+.chart-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 4px;
+}
+
+/* Footer */
+.dashboard-footer {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.footer-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.footer-stat .text-mono {
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.footer-label {
+  font-size: 0.62rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .dashboard-charts { grid-template-columns: 1fr; }
+  .dashboard-quick-stats { grid-template-columns: repeat(2, 1fr); }
+}

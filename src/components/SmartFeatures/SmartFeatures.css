@@ -1,0 +1,119 @@
+.features-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--gap-md);
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.feature-card {
+  position: relative;
+  background: rgba(30, 30, 30, 0.45);
+  backdrop-filter: blur(12px) saturate(120%);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.feature-card:hover {
+  border-color: var(--border-bright);
+  transform: translateY(-4px);
+}
+
+.feature-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+}
+
+.feature-tag {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid;
+  flex-shrink: 0;
+}
+
+.feature-icon-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--feat-color, var(--accent-primary)) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--feat-color, var(--accent-primary)) 30%, transparent);
+  color: var(--feat-color, var(--accent-primary));
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+}
+
+.feature-card:hover .feature-icon-wrapper {
+  background: var(--feat-color, var(--accent-primary));
+  color: #111;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--feat-color, var(--accent-primary)) 50%, transparent);
+}
+
+.feature-icon {
+  width: 19px;
+  height: 19px;
+}
+
+.feature-card-title {
+  font-size: 1.15rem;
+  font-weight: 750;
+  color: var(--text-primary);
+}
+
+.feature-card-desc {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* Subtle corner gradient light on hover */
+.feature-card-highlight {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 80px;
+  height: 80px;
+  background: radial-gradient(circle at 100% 0%, rgba(255, 159, 28, 0.03) 0%, transparent 70%);
+  transition: all 0.4s ease;
+}
+
+.feature-card:hover .feature-card-highlight {
+  background: radial-gradient(circle at 100% 0%, rgba(255, 159, 28, 0.08) 0%, transparent 70%);
+}
+
+@media (min-width: 640px) {
+  .features-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .features-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--gap-lg);
+  }
+}
+
+@media (min-width: 1400px) {
+  .features-grid {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}

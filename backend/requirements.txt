@@ -1,0 +1,28 @@
+# TrafficSense 2.0 — Backend Dependencies
+# Core
+fastapi>=0.110.0
+uvicorn[standard]>=0.28.0        # [standard] includes websockets + watchfiles for --reload
+
+# Database
+sqlalchemy>=2.0.28
+
+# Authentication
+python-jose[cryptography]>=3.3.0 # JWT
+passlib[bcrypt]>=1.7.4            # password hashing
+bcrypt>=4.0.0                     # bcrypt backend for passlib
+
+# API body parsing (required by FastAPI for form data)
+python-multipart>=0.0.9
+
+# Pydantic v2 + env settings
+pydantic>=2.6.4
+pydantic-settings>=2.2.0
+
+# HTTP client (weather + maps API calls)
+requests>=2.31.0
+
+# AI
+google-generativeai>=0.4.1
+
+# Env file support
+python-dotenv>=1.0.1
